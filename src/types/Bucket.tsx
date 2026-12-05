@@ -1,7 +1,7 @@
-
 export enum BucketTypes  {
-  Income = "income",
-  Expense = "expense"
+  Income = "Income",
+  Expense = "Expense",
+  Savings = "Savings"
 }
 
 export  interface Bucket {
@@ -10,6 +10,8 @@ export  interface Bucket {
     id: number;
     name: string;
     icon: string;
-    type?: BucketTypes
-  }
+    type?: BucketTypes;
+  },
+  targetAmount?: number;
+  targetDate?: string;
 }

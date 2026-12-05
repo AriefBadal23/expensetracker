@@ -1,6 +1,6 @@
 ﻿import * as React from "react";
 import {type Dispatch, type SetStateAction, useEffect, useState} from "react";
-import {getErrorMessage, validateBucketName, validateIcon} from "../utils/utils.ts";
+import {getErrorMessage, validateBucketName, validateCreateDate, validateIcon} from "../utils/utils.ts";
 import {type Bucket as BucketType, BucketTypes} from "../types/Bucket";
 
 
@@ -9,6 +9,8 @@ type Bucket = {
     name: string
     icon: string
     type: BucketTypes
+    targetAmount?: number
+    targetDate?: string
 }
 
 
@@ -23,18 +25,28 @@ interface CreateBucketFormProps {
     
 }
 
+
 const CreateBucketForm = ({isUpdateForm,setIsUpdateForm, setBuckets, setErrorMessage, bucketId}: CreateBucketFormProps) => {
-    
-    const [formData, setFormdata] = useState<Bucket>({
-            id:bucketId,
+    const emptyBucket: Bucket = {
+        id: isUpdateForm ? bucketId : undefined,
             name: "",
             icon: "",
-            type: BucketTypes.Expense
-})
-    console.log(formData)
+        type: BucketTypes.Expense,
+        targetAmount: undefined,
+        targetDate: ""
+    }
 
-    
-    const [errors, setErrors] = useState({ name: "", icon:"", type:"", uiMessage: ""});
+    const [formData, setFormdata] = useState<Bucket>(emptyBucket)
+
+
+    const [errors, setErrors] = useState({
+        name: "",
+        icon: "",
+        type: "",
+        targetAmount: "",
+        targetDate: "",
+        uiMessage: ""
+    });
     
     const canSubmit = Object.values(errors).every(value => value === "");
 
@@ -67,8 +79,16 @@ const CreateBucketForm = ({isUpdateForm,setIsUpdateForm, setBuckets, setErrorMes
                 }
 
                 const data = await response.json();
-                console.log(data.value.bucket)
-                setFormdata(data.value.bucket);
+                setFormdata({
+                    id: data.value.bucket.id,
+                    name: data.value.bucket.name,
+                    icon: data.value.bucket.icon,
+                    type: data.value.bucket.type,
+                    targetAmount: data.value.targetAmount ?? undefined,
+                    targetDate: data.value.targetDate
+                        ? String(data.value.targetDate).slice(0, 10)
+                        : ""
+                });
 
 
 
@@ -132,12 +152,10 @@ const CreateBucketForm = ({isUpdateForm,setIsUpdateForm, setBuckets, setErrorMes
                     ...prev,
                     uiMessage: message
                 }))
-                return;
+                return false;
             }
 
             const data = await response.json();
-            console.log("Updates here....")
-            console.log(data)
             
             
             if(setIsUpdateForm !== undefined){
@@ -152,22 +170,25 @@ const CreateBucketForm = ({isUpdateForm,setIsUpdateForm, setBuckets, setErrorMes
                     name: data.value.bucket.name,
                     icon: data.value.bucket.icon,
                     type: data.value.bucket.type,
-                }
+                },
+                targetDate: data.value.targetDate,
+                targetAmount: data.value.targetAmount,
                 
             }
 
-            setBuckets(prev => 
+            setBuckets(prev =>
             prev.map(b => b.bucket.id === updatedBucket.bucket.id ? updatedBucket : b)
             );
-            
+            return true;
         }
         catch(e){
             const message = getErrorMessage(e)
             console.error(message)
             setErrors(prev => ({
                 ...prev,
-                uiMessage: "Failed to update the transaction."
+                uiMessage: "Failed to update the bucket."
             }))
+            return false;
         }
     }
 
@@ -208,6 +229,25 @@ const CreateBucketForm = ({isUpdateForm,setIsUpdateForm, setBuckets, setErrorMes
         }));
     }
 }
+
+    const handleTargetDateChange = (date: string) => {
+        const isValid = validateCreateDate(new Date(date))
+        if (isValid) {
+            setErrors(prev => ({
+                ...prev,
+                targetDate: "Incorrect date for target deadline",
+
+            }))
+        } else {
+            setErrors(prev => ({
+                ...prev,
+                targetDate: "",
+                uiMessage: ""
+
+            }))
+        }
+    }
+
     const change = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
         switch(name) {
@@ -220,6 +260,11 @@ const CreateBucketForm = ({isUpdateForm,setIsUpdateForm, setBuckets, setErrorMes
             case "type":
                 handleTypeChange(value);
                 break;
+            case "targetAmount":
+                break;
+            case "targetDate":
+                handleTargetDateChange(value)
+                break;
         }
 
         //!   wat doet [e.target.name]: e.target.value => computed property name
@@ -227,11 +272,10 @@ const CreateBucketForm = ({isUpdateForm,setIsUpdateForm, setBuckets, setErrorMes
             ...prev,
             [name]: value,
         }));
-        
-        
-        
-        
+
+
     }
+    // OnChange event handler
     const handleBucketNameChange = (name:string) =>{
         if(!validateBucketName(name)){
             setErrors(prev => ({
@@ -289,7 +333,7 @@ const CreateBucketForm = ({isUpdateForm,setIsUpdateForm, setBuckets, setErrorMes
                 }
 
                 // early return to stop flow here.
-                return;
+                return false;
             }
 
             const data = await response.json()
@@ -302,8 +346,10 @@ const CreateBucketForm = ({isUpdateForm,setIsUpdateForm, setBuckets, setErrorMes
                     id: data.value.bucket.id,
                     name: data.value.bucket.name,
                     icon: data.value.bucket.icon,
-                    type: data.value.bucket.type
-                }
+                    type: data.value.bucket.type,
+                },
+                targetAmount: data.value.targetAmount,
+                targetDate: data.value.targetDate,
                 
             }
             
@@ -313,7 +359,7 @@ const CreateBucketForm = ({isUpdateForm,setIsUpdateForm, setBuckets, setErrorMes
             // Hiervoor heb ik een spread operator gebruikt. Door dit doen wordt er re-render gedaan.
 
             setBuckets((prev) => [...prev, newBucket ]);
-
+            return true;
         } catch (e) {
             const message = getErrorMessage(e);
             console.error(message)
@@ -321,26 +367,26 @@ const CreateBucketForm = ({isUpdateForm,setIsUpdateForm, setBuckets, setErrorMes
                 ...prev,
                 uiMessage: "Not able to create new bucket."
             }));
-            
+
             if(setErrorMessage){
                 setErrorMessage(new Error("Not able to create new bucket."))
             }
+            return false;
         }
     }
-    
+
     async function SubmitData(){
+        let succeeded = false;
         if(isUpdateForm){
             try{
                 await updateBucket()
-                
+
             }
             catch (e){
                 const message = getErrorMessage(e)
                 console.error(message)
             }
-        }
-        
-        else {
+        } else {
             try{
                 await PostBucket();
             }
@@ -352,25 +398,20 @@ const CreateBucketForm = ({isUpdateForm,setIsUpdateForm, setBuckets, setErrorMes
         if(setIsUpdateForm){
             setIsUpdateForm({isOpen:false})
         }
+
+        return succeeded;
         // setShowModal(false)
 
     }
     
     return (
         <form onSubmit={async (e) => {
-            
             e.preventDefault()
-            await SubmitData();
-            setFormdata(() => (
-                {
-
-                    name: "",
-                    icon: "",
-                    type: BucketTypes.Expense
-                }
-            ))
-            
-            
+            const succeeded = await SubmitData();
+            if (succeeded && !isUpdateForm) {
+                setFormdata(emptyBucket)
+                setErrors({name: "", icon: "", type: "", targetAmount: "", targetDate: "", uiMessage: ""})
+            }
             }}>
             <div>
                 <label htmlFor="bucket">Name: </label>
@@ -410,7 +451,37 @@ const CreateBucketForm = ({isUpdateForm,setIsUpdateForm, setBuckets, setErrorMes
                 >
                   <option value={BucketTypes.Income}>Income</option>
                   <option value={BucketTypes.Expense}>Expense</option>
+                    <option value={BucketTypes.Savings}>Savings</option>
                 </select>
+
+                {
+                    formData.type === BucketTypes.Savings ?
+                        <>
+                            <label>Target Amount:</label>
+                            <input
+                                className="form-control"
+                                type="number"
+                                onChange={change}
+                                name="targetAmount"
+                                placeholder="target amount for Savings bucket only"
+                                value={formData.targetAmount ?? ""}
+                                title="Add target amount for savings bucket only"
+
+                            />
+                            <label>Target Deadline:</label>
+                            <input
+                                className="form-control"
+                                type="date"
+                                onChange={change}
+                                name="targetDate"
+                                placeholder="target date for Savings bucket only"
+                                value={formData.targetDate ?? ""}
+                                title="Add target date for savings bucket only"
+
+                            />
+                        </>
+                        : <></>
+                }
                 {/* If there is an error for the bucket name in the form field show it in the UI */}
                 {errors["type"] && <p style={{ color: "red", marginTop: "0.25rem" }}>{errors["type"]}</p>}
                 <input className="btn btn-primary" type="submit" value="Submit" style={{marginTop: "0.60rem"}} disabled={!canSubmit}/>

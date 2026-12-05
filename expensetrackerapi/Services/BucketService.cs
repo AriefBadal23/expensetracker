@@ -41,7 +41,9 @@ public class BucketService : IBucketService
                     Type = bucket.Type,
                     Icon = bucket.Icon
                 },
-                BucketTotal = userbucket.Total
+                BucketTotal = userbucket.Total,
+                TargetAmount = userbucket.TargetAmount,
+                TargetDate = userbucket.TargetDate
             };
 
         _logger.LogInformation("Successfully retrieved buckets by userId: {UserId}", userId);
@@ -70,13 +72,22 @@ public class BucketService : IBucketService
         await _db.SaveChangesAsync();
 
         var newCreatedBucket = await _db.Buckets.FirstAsync(b => b.Name == bucket.Name);
-        var userBucket = new UserBuckets { ApplicationUserId = userId, BucketId = newCreatedBucket.Id };
+        var userBucket = new UserBuckets
+        {
+            ApplicationUserId = userId, BucketId = newCreatedBucket.Id, TargetDate = bucket.TargetDate,
+            TargetAmount = bucket.TargetAmount
+        };
 
         await _db.UserBuckets.AddAsync(userBucket);
         await _db.SaveChangesAsync();
 
         // THe code before cause issues with showing the total of the newly created bucket.
         var userBucketTotal = userBucket.Total;
+        var userBucketTargetAmount = userBucket.TargetAmount;
+        var userBucketTargetDate = userBucket.TargetDate;
+
+        _logger.LogInformation("User with userId {UserId} has created an new bucket with the name {BucketName}", userId,
+            newBucket.Name);
 
         return Result<UserBucketResponseDto>.Success(new UserBucketResponseDto
         {
@@ -87,7 +98,9 @@ public class BucketService : IBucketService
                 Type = newCreatedBucket.Type,
                 Icon = newCreatedBucket.Icon
             },
-            BucketTotal = userBucketTotal
+            BucketTotal = userBucketTotal,
+            TargetAmount = userBucketTargetAmount,
+            TargetDate = userBucketTargetDate
         });
     }
 
@@ -178,6 +191,8 @@ public class BucketService : IBucketService
                 _db.UserBuckets.Remove(userBucket);
 
                 await _db.SaveChangesAsync();
+                _logger.LogInformation("User with userId {UserId} has deleted an new bucket with the id {BucketId}",
+                    userId, deletedBucket.BucketId);
                 return Result<bool>.Success(true);
             }
         }
@@ -202,8 +217,10 @@ public class BucketService : IBucketService
                     Id = b.Id,
                     Name = b.Name,
                     Type = b.Type,
-                    Icon = b.Icon
+                    Icon = b.Icon,
                 },
+                TargetDate = ub.TargetDate,
+                TargetAmount = ub.TargetAmount,
                 BucketTotal = ub.Total
             }).FirstOrDefaultAsync();
 
@@ -232,9 +249,15 @@ public class BucketService : IBucketService
         updatedBucket.Icon = bucket.Icon;
         updatedBucket.Type = bucket.Type;
 
+        userbucketExists.TargetAmount = bucket.TargetAmount;
+        userbucketExists.TargetDate = bucket.TargetDate;
+
         _db.Buckets.Update(updatedBucket);
+        _db.UserBuckets.Update(userbucketExists);
         await _db.SaveChangesAsync();
 
+        _logger.LogInformation("User with userId {UserId} has updated an bucket with the id {BucketId}", userId,
+            bucketId);
 
         return Result<UserBucketResponseDto>.Success(new UserBucketResponseDto
         {
@@ -245,7 +268,9 @@ public class BucketService : IBucketService
                 Name = bucket.Name,
                 Type = bucket.Type
             },
-            BucketTotal = userBucket.BucketTotal
+            BucketTotal = userBucket.BucketTotal,
+            TargetAmount = userbucketExists.TargetAmount,
+            TargetDate = userbucketExists.TargetDate
         });
     }
 
@@ -267,13 +292,22 @@ public class BucketService : IBucketService
                     Icon = b.Icon,
                     Type = b.Type,
                 },
-                BucketTotal = ub.Total
+                BucketTotal = ub.Total,
+                TargetAmount = ub.TargetAmount,
+                TargetDate = ub.TargetDate,
             }).FirstOrDefaultAsync();
 
         if (userBucket == null || userbucketExists == null || userExists == null)
+        {
+            _logger.LogInformation(
+                "User with userId {UserId} has failed to retrieve the details of an bucket with the id {BucketId}",
+                userId, bucketId);
             return Result<UserBucketResponseDto>.Failure();
+        }
 
-
+        _logger.LogInformation(
+            "User with userId {UserId} has retrieved the details of an bucket with the id {BucketId}", userId,
+            bucketId);
         return Result<UserBucketResponseDto>.Success(userBucket);
     }
 }
