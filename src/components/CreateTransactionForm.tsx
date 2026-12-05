@@ -13,6 +13,7 @@ const CreateTransactionForm = ({buckets, setUpdateForm, isUpdateForm, transactio
   // NOTE: Voor een transaction is het niet nodig om een ID mee te geven. 
   // Dit omdat EFC en PostgreSQL een auto-incremented ID aanmaken.
   const [formdata, setFormData] = useState<Transaction>({
+      id: 0,
     bucketId: 0,
     description: "",
     amount: 0,
@@ -352,6 +353,7 @@ const CreateTransactionForm = ({buckets, setUpdateForm, isUpdateForm, transactio
             
           // clear form after submit
           setFormData({
+              id: 0,
             amount: 0,
             bucketId: 0,
             description: "",

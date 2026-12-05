@@ -10,13 +10,12 @@ public class ExpenseTrackerContext : IdentityDbContext<ApplicationUser> // Takes
     public ExpenseTrackerContext(DbContextOptions<ExpenseTrackerContext> options) : base(options)
     {
     }
+
     // DBSet verwijst naar de entities/tables in een database
     public DbSet<Bucket> Buckets { get; set; }
     public DbSet<Transaction> Transactions { get; set; }
 
     public DbSet<UserBuckets> UserBuckets { get; set; }
-
-
 
 
     // Make use of FluentAPI to define the relations between the entities.
@@ -29,6 +28,10 @@ public class ExpenseTrackerContext : IdentityDbContext<ApplicationUser> // Takes
             .WithMany()
             .HasForeignKey(transaction => transaction.ApplicationUserId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<UserBuckets>()
+            .Property(userBucket => userBucket.TargetDate)
+            .HasColumnType("date");
 
         builder.Entity<Transaction>()
             .Property(transaction => transaction.CreatedAt)
@@ -47,5 +50,4 @@ public class ExpenseTrackerContext : IdentityDbContext<ApplicationUser> // Takes
             .WithMany(e => e.Buckets)
             .UsingEntity<UserBuckets>();
     }
-
 }

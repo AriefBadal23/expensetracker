@@ -1,4 +1,4 @@
-﻿import {useState} from "react";
+﻿import {createContext, useContext, useState} from "react";
 import {useNavigate} from "react-router"
 import "../styles/login.css";
 import {getErrorMessage} from "../utils/utils.ts";
@@ -18,6 +18,9 @@ const LoginForm =  () => {
         email: "",
         password: ""
     })
+    const UserContext = createContext(false);
+    const isLoggedIn = useContext(UserContext)
+    
     const ErrorMessageStyle = {
         color: "#B00020",
         backgroundColor: "#FFEBEE",

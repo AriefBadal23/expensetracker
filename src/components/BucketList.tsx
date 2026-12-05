@@ -100,8 +100,12 @@ const BucketList = ({setBuckets, buckets, transactions}: BucketListProps) => {
                                     key={b.bucket.id}
                                     id={b.bucket.id}
                                     name={b.bucket.name}
+                                    type={b.bucket.type}
                                     icon={b.bucket.icon}
                                     amount={b.bucketTotal}
+                                    targetAmount={b.targetAmount}
+                                    targetDate={b.targetDate}
+
                                 />
                             </div>
                         );
