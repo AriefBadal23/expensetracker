@@ -40,13 +40,22 @@ export function validateAmount(amount:string):boolean{
     }
     return false
 }
-export  function validateCreateDate(create_date:Date):boolean {
-    // Validate the create_date if it is not later then one year from today.
-    // TODO: Add more constraints
-    const today = new Date()
-    return create_date >= today && create_date != null;
-}
 
+export function validateCreateDate(createDate: Date): boolean {
+    // Reject invalid dates such as an Invalid Date object.
+    if (Number.isNaN(createDate.getTime())) return false;
+
+    // Normalize today to midnight so today's date is valid regardless of time.
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    // Calculate a date exactly one year from today.
+    const oneYearFromToday = new Date(today);
+    oneYearFromToday.setFullYear(today.getFullYear() + 1);
+
+    // The date must be today or in the future, but not more than one year ahead.
+    return createDate >= today && createDate <= oneYearFromToday;
+}
 export function validateBucketId(bucket:number){
     const bucketKeys = Object.values(Buckets) as Buckets[];
     

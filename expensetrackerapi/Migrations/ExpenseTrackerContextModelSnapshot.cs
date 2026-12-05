@@ -295,6 +295,12 @@ namespace expensetrackerapi.Migrations
                     b.Property<int>("BucketId")
                         .HasColumnType("integer");
 
+                    b.Property<decimal>("TargetAmount")
+                        .HasColumnType("numeric");
+
+                    b.Property<LocalDate>("TargetDate")
+                        .HasColumnType("date");
+
                     b.Property<decimal>("Total")
                         .HasColumnType("numeric");
 

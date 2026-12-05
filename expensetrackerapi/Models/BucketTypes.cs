@@ -3,5 +3,6 @@
 public enum BucketTypes
 {
     Income,
-    Expense
+    Expense,
+    Savings
 }

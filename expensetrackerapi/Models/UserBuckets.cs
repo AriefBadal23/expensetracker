@@ -1,4 +1,6 @@
-﻿namespace expensetrackerapi.Models;
+﻿using NodaTime;
+
+namespace expensetrackerapi.Models;
 
 public class UserBuckets
 {
@@ -7,5 +9,6 @@ public class UserBuckets
     public string ApplicationUserId { get; set; }
     public int BucketId { get; set; }
     public decimal Total { get; set; }
-
+    public decimal TargetAmount { get; set; }
+    public LocalDate TargetDate { get; set; }
 }

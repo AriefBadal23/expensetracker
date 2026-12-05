@@ -1,11 +1,11 @@
 .bucket-card {
-  height: 180px;
-  width: 250px;
+  height: 200px;
+  width: 300px;
   margin: 10px 10px 10px 10px;
   border: solid black 5px;
   border-radius: 20px;
   background-color: #4f46e5;
-  font-size: xx-large;
+  font-size: x-large;
   color: white;
   font-weight: bolder;
 }
